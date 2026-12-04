@@ -34,6 +34,7 @@ import { parseFriendlyError, errorText } from '../utils/friendlyErrors';
 import { cacheImageBlob } from '../lib/imageCache';
 import { closeIdReader, isIdReaderOn, OCR_DOWNLOAD_MB, prepareIdReader, readIds, setIdReaderOn, type ReadBatchControl } from '../lib/ocr/idReader';
 import { NumberInput } from './NumberInput';
+import { saveItemEdit, editMessage } from '../lib/itemEdit';
 
 interface QueuedImage {
   id: string;
@@ -658,13 +659,14 @@ export const PlatedJewelryView: React.FC<PlatedJewelryViewProps> = ({ user, onQu
 
     setIsSubmitting(true);
     try {
-      await api.inventory.updateItem('plated-jewelry', activeItem.id, {
-        item_id: formItemId.trim(),
+      const result = await saveItemEdit('plated-jewelry', activeItem, {
+        item_id: formItemId,
         unit: formUnit,
         low_stock_threshold: Number(formThreshold),
         cost_price: Number(formCost),
       });
-      showToast('success', 'Item Updated', `Updated metadata for ${formItemId}`);
+      const msg = editMessage(formItemId.trim(), result);
+      showToast(result.changed.length ? 'success' : 'info', msg.title, msg.text);
       setIsEditOpen(false);
       fetchItems();
       fetchValuation();

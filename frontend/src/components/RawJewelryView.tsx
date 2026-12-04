@@ -25,6 +25,7 @@ import { GeneratePdfButton } from './GeneratePdfButton';
 import { emitSyncStatus } from './SyncStatusBar';
 import { parseFriendlyError, errorText } from '../utils/friendlyErrors';
 import { NumberInput } from './NumberInput';
+import { saveItemEdit, editMessage } from '../lib/itemEdit';
 
 interface RawJewelryViewProps {
   user: User;
@@ -251,12 +252,13 @@ export const RawJewelryView: React.FC<RawJewelryViewProps> = ({ user, onQuickOpe
 
     setIsSubmitting(true);
     try {
-      await api.inventory.updateItem('raw-jewelry', activeItem.id, {
-        item_id: formItemId.trim(),
+      const result = await saveItemEdit('raw-jewelry', activeItem, {
+        item_id: formItemId,
         unit: formUnit,
         low_stock_threshold: Number(formThreshold),
       });
-      showToast('success', 'Raw Item Updated', `Updated metadata for ${formItemId}`);
+      const msg = editMessage(formItemId.trim(), result);
+      showToast(result.changed.length ? 'success' : 'info', result.changed.length ? 'Raw Item Updated' : msg.title, msg.text);
       setIsEditOpen(false);
       fetchItems();
     } catch (err: any) {

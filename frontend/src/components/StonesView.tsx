@@ -24,6 +24,7 @@ import { GeneratePdfButton } from './GeneratePdfButton';
 import { emitSyncStatus } from './SyncStatusBar';
 import { parseFriendlyError, errorText } from '../utils/friendlyErrors';
 import { NumberInput } from './NumberInput';
+import { saveItemEdit, editMessage } from '../lib/itemEdit';
 
 interface StonesViewProps {
   user: User;
@@ -283,12 +284,13 @@ export const StonesView: React.FC<StonesViewProps> = ({ user, onQuickOperate }) 
 
     setIsSubmitting(true);
     try {
-      await api.inventory.updateItem('stones', activeItem.id, {
-        item_id: formItemId.trim(),
+      const result = await saveItemEdit('stones', activeItem, {
+        item_id: formItemId,
         low_stock_threshold: Number(formThreshold),
         cost_price: Number(formCost),
       });
-      showToast('success', 'Stone Updated', `Updated metadata for ${formItemId}`);
+      const msg = editMessage(formItemId.trim(), result);
+      showToast(result.changed.length ? 'success' : 'info', result.changed.length ? 'Stone Updated' : msg.title, msg.text);
       setIsEditOpen(false);
       fetchItems();
       fetchValuation();

@@ -179,6 +179,8 @@ export const api = {
         method: 'POST',
         body: JSON.stringify(payload),
       }),
+    getItem: (category: string, id: string) =>
+      request<{ item: any }>(`/api/inventory/${category}/${encodeURIComponent(id)}`),
     updateItem: (category: string, id: string, payload: any) =>
       request<{ success: boolean }>(`/api/inventory/${category}/${id}`, {
         method: 'PUT',

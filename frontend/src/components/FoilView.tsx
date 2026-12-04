@@ -24,6 +24,7 @@ import { GeneratePdfButton } from './GeneratePdfButton';
 import { emitSyncStatus } from './SyncStatusBar';
 import { parseFriendlyError, errorText } from '../utils/friendlyErrors';
 import { NumberInput } from './NumberInput';
+import { saveItemEdit, editMessage } from '../lib/itemEdit';
 
 interface FoilViewProps {
   user: User;
@@ -278,12 +279,13 @@ export const FoilView: React.FC<FoilViewProps> = ({ user, onQuickOperate }) => {
 
     setIsSubmitting(true);
     try {
-      await api.inventory.updateItem('foil', activeItem.id, {
-        item_id: formItemId.trim(),
+      const result = await saveItemEdit('foil', activeItem, {
+        item_id: formItemId,
         low_stock_threshold: Number(formThreshold),
         cost_price: Number(formCost),
       });
-      showToast('success', 'Foil Updated', `Updated metadata for ${formItemId}`);
+      const msg = editMessage(formItemId.trim(), result);
+      showToast(result.changed.length ? 'success' : 'info', result.changed.length ? 'Foil Updated' : msg.title, msg.text);
       setIsEditOpen(false);
       fetchItems();
       fetchValuation();
