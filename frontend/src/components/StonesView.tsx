@@ -23,6 +23,7 @@ import { blockIfOffline, OFFLINE_TITLE } from '../utils/offlineGuard';
 import { GeneratePdfButton } from './GeneratePdfButton';
 import { emitSyncStatus } from './SyncStatusBar';
 import { parseFriendlyError, errorText } from '../utils/friendlyErrors';
+import { NumberInput } from './NumberInput';
 
 interface StonesViewProps {
   user: User;
@@ -607,14 +608,12 @@ export const StonesView: React.FC<StonesViewProps> = ({ user, onQuickOperate }) 
                     <label className="form-label">
                       Initial Quantity (Pieces) <span className="required">*</span>
                     </label>
-                    <input
-                      type="number"
-                      step="1"
-                      min="0"
+                    <NumberInput
+                      decimals={0}
                       className="input mono"
                       placeholder="e.g. 500"
                       value={formQty}
-                      onChange={(e) => setFormQty(e.target.value === '' ? '' : Number(e.target.value))}
+                      onValueChange={setFormQty}
                       required
                     />
                   </div>
@@ -630,14 +629,12 @@ export const StonesView: React.FC<StonesViewProps> = ({ user, onQuickOperate }) 
                     <label className="form-label">
                       Low Stock Threshold <span className="required">*</span>
                     </label>
-                    <input
-                      type="number"
-                      step="1"
-                      min="0"
+                    <NumberInput
+                      decimals={0}
                       className="input mono"
                       placeholder="e.g. 50"
                       value={formThreshold}
-                      onChange={(e) => setFormThreshold(e.target.value === '' ? '' : Number(e.target.value))}
+                      onValueChange={setFormThreshold}
                       required
                     />
                   </div>
@@ -646,14 +643,12 @@ export const StonesView: React.FC<StonesViewProps> = ({ user, onQuickOperate }) 
                     <label className="form-label">
                       Cost Price / PC (₹) <span className="required">*</span>
                     </label>
-                    <input
-                      type="number"
-                      step="0.01"
-                      min="0"
+                    <NumberInput
+                      decimals={2}
                       className="input mono"
                       placeholder="e.g. 4.50"
                       value={formCost}
-                      onChange={(e) => setFormCost(e.target.value === '' ? '' : Number(e.target.value))}
+                      onValueChange={setFormCost}
                       required
                     />
                   </div>
@@ -705,26 +700,22 @@ export const StonesView: React.FC<StonesViewProps> = ({ user, onQuickOperate }) 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
                   <div className="form-group">
                     <label className="form-label">Low Stock Threshold</label>
-                    <input
-                      type="number"
-                      step="1"
-                      min="0"
+                    <NumberInput
+                      decimals={0}
                       className="input mono"
                       value={formThreshold}
-                      onChange={(e) => setFormThreshold(e.target.value === '' ? '' : Number(e.target.value))}
+                      onValueChange={setFormThreshold}
                       required
                     />
                   </div>
 
                   <div className="form-group">
                     <label className="form-label">Cost Price / PC (₹)</label>
-                    <input
-                      type="number"
-                      step="0.01"
-                      min="0"
+                    <NumberInput
+                      decimals={2}
                       className="input mono"
                       value={formCost}
-                      onChange={(e) => setFormCost(e.target.value === '' ? '' : Number(e.target.value))}
+                      onValueChange={setFormCost}
                       required
                     />
                   </div>

@@ -43,6 +43,8 @@ import type { GeneratedPdfResult } from '../utils/pdfGenerator';
 import { exportJewelryCostingWorkbook } from '../lib/costingExcel';
 import { useToast } from '../context/ToastContext';
 import { errorText } from '../utils/friendlyErrors';
+import { NumberInput } from './NumberInput';
+import { numberTextProblem } from '../utils/numberText';
 
 interface CostingViewProps {
   onExportJewelryExcel?: () => void;
@@ -143,6 +145,11 @@ export const CostingView: React.FC<CostingViewProps> = ({
   // ── Multiplier X Handler ───────────────────────────────────────
 
   const handleSaveX = async () => {
+    const xProblem = numberTextProblem(inputX.trim(), 2);
+    if (xProblem) {
+      showToast('error', 'Invalid Multiplier', `${xProblem} Nothing was changed.`);
+      return;
+    }
     const val = parseFloat(inputX);
     if (isNaN(val) || val < 0) {
       showToast('error', 'Invalid Multiplier', 'Multiplier X must be a positive number');
@@ -222,6 +229,11 @@ export const CostingView: React.FC<CostingViewProps> = ({
   // ── Inline Weight Edit ─────────────────────────────────────────
 
   const handleSaveInlineWeight = async (costing: CostingJewelryRecord) => {
+    const wProblem = numberTextProblem(inlineWeightVal.trim(), 2);
+    if (wProblem) {
+      showToast('error', 'Validation Error', `Weight: ${wProblem} Nothing was changed.`);
+      return;
+    }
     const w = parseFloat(inlineWeightVal);
     if (isNaN(w) || w <= 0) {
       showToast('error', 'Validation Error', 'Weight must be greater than zero');
@@ -307,8 +319,9 @@ export const CostingView: React.FC<CostingViewProps> = ({
       setPriceDrafts((d) => { const n = { ...d }; delete n[idx]; return n; });
       return;
     }
-    if (isNaN(p) || p < 0) {
-      showToast('error', 'Price not saved', `"${draft}" is not a valid price. Enter a number like 45 or 2.50.`);
+    const dProblem = numberTextProblem(draft.trim(), 2);
+    if (isNaN(p) || p < 0 || dProblem) {
+      showToast('error', 'Price not saved', dProblem ? `Price: ${dProblem} Nothing was saved.` : `"${draft}" is not a valid price. Enter a number like 45 or 2.50.`);
       return;
     }
     const job = saveMaterialPrice(line.materialId, line.materialName, roundTo2(p));
@@ -332,6 +345,11 @@ export const CostingView: React.FC<CostingViewProps> = ({
 
     let unitCost = mat.cost_price;
     if (unitCost === null && inlinePriceInput.trim() !== '') {
+      const pProblem = numberTextProblem(inlinePriceInput.trim(), 2);
+      if (pProblem) {
+        showToast('error', 'Price not valid', `Price: ${pProblem} Nothing was saved.`);
+        return;
+      }
       const p = parseFloat(inlinePriceInput);
       if (isNaN(p) || p < 0) {
         showToast('error', 'Price not valid', `"${inlinePriceInput}" is not a valid price. Enter a number like 45 or 2.50, or leave it empty.`);
@@ -562,11 +580,10 @@ export const CostingView: React.FC<CostingViewProps> = ({
             {isEditingX ? (
               <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                 <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>₹</span>
-                <input
-                  type="number"
-                  step="0.01"
+                <NumberInput
+                  decimals={2}
                   value={inputX}
-                  onChange={(e) => setInputX(e.target.value)}
+                  onTextChange={setInputX}
                   style={{ width: 70, height: 28, fontSize: 13, padding: '2px 6px' }}
                   className="input mono"
                   autoFocus
@@ -1056,11 +1073,10 @@ export const CostingView: React.FC<CostingViewProps> = ({
                       >
                         {editingWeightId === c.id ? (
                           <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                            <input
-                              type="number"
-                              step="0.01"
+                            <NumberInput
+                              decimals={2}
                               value={inlineWeightVal}
-                              onChange={(e) => setInlineWeightVal(e.target.value)}
+                              onTextChange={setInlineWeightVal}
                               onKeyDown={(e) => {
                                 if (e.key === 'Enter') handleSaveInlineWeight(c);
                                 if (e.key === 'Escape') setEditingWeightId(null);
@@ -1344,13 +1360,11 @@ export const CostingView: React.FC<CostingViewProps> = ({
                   <label className="form-label" style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
                     Jewelry Weight (gms, 2 decimal places) <span className="required">*</span>
                   </label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0.01"
+                  <NumberInput
+                    decimals={2}
                     placeholder="e.g. 23.00"
                     value={newJewelryWeight}
-                    onChange={(e) => setNewJewelryWeight(e.target.value)}
+                    onTextChange={setNewJewelryWeight}
                     className="input mono"
                     style={{ height: 38 }}
                     required
@@ -1435,15 +1449,13 @@ export const CostingView: React.FC<CostingViewProps> = ({
                             {hasMissingPrice ? (
                               <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4 }}>
                                 <span style={{ fontSize: 11, color: '#D97706', fontWeight: 600 }}>Price missing: ₹</span>
-                                <input
-                                  type="number"
-                                  step="0.01"
-                                  inputMode="decimal"
+                                <NumberInput
+                                  decimals={2}
                                   placeholder="Enter price"
                                   style={{ width: 90, height: 26, fontSize: 12, padding: '2px 6px' }}
                                   className="input mono"
                                   value={priceDrafts[idx] ?? ''}
-                                  onChange={(e) => setPriceDrafts((d) => ({ ...d, [idx]: e.target.value }))}
+                                  onTextChange={(t) => setPriceDrafts((d) => ({ ...d, [idx]: t }))}
                                   onBlur={() => commitLinePrice(idx)}
                                   onKeyDown={(e) => {
                                     if (e.key === 'Enter') {
@@ -1465,12 +1477,10 @@ export const CostingView: React.FC<CostingViewProps> = ({
                           {/* Quantity Input */}
                           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                             <span style={{ fontSize: 12, color: 'var(--text-secondary)', fontWeight: 500 }}>Qty:</span>
-                            <input
-                              type="number"
-                              min="1"
-                              step="1"
+                            <NumberInput
+                              decimals={0}
                               value={mat.quantity !== undefined ? String(mat.quantity) : '1'}
-                              onChange={(e) => handleUpdateCellMaterialQty(idx, e.target.value)}
+                              onTextChange={(t) => handleUpdateCellMaterialQty(idx, t)}
                               style={{ width: 60, height: 30, fontSize: 12, textAlign: 'center' }}
                               className="input mono"
                             />
@@ -1528,13 +1538,11 @@ export const CostingView: React.FC<CostingViewProps> = ({
                     ))}
                   </select>
 
-                  <input
-                    type="number"
-                    min="1"
-                    step="1"
+                  <NumberInput
+                    decimals={0}
                     placeholder="Qty (1)"
                     value={materialQtyInput}
-                    onChange={(e) => setMaterialQtyInput(e.target.value)}
+                    onTextChange={setMaterialQtyInput}
                     style={{ width: 80, height: 36, fontSize: 13, textAlign: 'center' }}
                     className="input mono"
                     title="Quantity (defaults to 1 if left empty)"
@@ -1560,12 +1568,11 @@ export const CostingView: React.FC<CostingViewProps> = ({
                         <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#D97706', marginTop: 8, fontWeight: 500 }}>
                           <AlertCircle size={14} />
                           <span>No price yet in Materials &amp; Categories. Price (saved there, for all designs): ₹</span>
-                          <input
-                            type="number"
-                            step="0.01"
+                          <NumberInput
+                            decimals={2}
                             placeholder="e.g. 5.00"
                             value={inlinePriceInput}
-                            onChange={(e) => setInlinePriceInput(e.target.value)}
+                            onTextChange={setInlinePriceInput}
                             style={{ width: 80, height: 26, fontSize: 12, padding: '2px 6px' }}
                             className="input mono"
                           />

@@ -24,6 +24,7 @@ import { blockIfOffline, OFFLINE_TITLE } from '../utils/offlineGuard';
 import { GeneratePdfButton } from './GeneratePdfButton';
 import { emitSyncStatus } from './SyncStatusBar';
 import { parseFriendlyError, errorText } from '../utils/friendlyErrors';
+import { NumberInput } from './NumberInput';
 
 interface RawJewelryViewProps {
   user: User;
@@ -548,14 +549,12 @@ export const RawJewelryView: React.FC<RawJewelryViewProps> = ({ user, onQuickOpe
                     <label className="form-label">
                       Initial Quantity <span className="required">*</span>
                     </label>
-                    <input
-                      type="number"
-                      step="1"
-                      min="0"
+                    <NumberInput
+                      decimals={0}
                       className="input mono"
                       placeholder="e.g. 100"
                       value={formQty}
-                      onChange={(e) => setFormQty(e.target.value === '' ? '' : Number(e.target.value))}
+                      onValueChange={setFormQty}
                       required
                     />
                   </div>
@@ -580,14 +579,12 @@ export const RawJewelryView: React.FC<RawJewelryViewProps> = ({ user, onQuickOpe
                   <label className="form-label">
                     Low Stock Threshold <span className="required">*</span>
                   </label>
-                  <input
-                    type="number"
-                    step="1"
-                    min="0"
+                  <NumberInput
+                    decimals={0}
                     className="input mono"
                     placeholder="e.g. 20"
                     value={formThreshold}
-                    onChange={(e) => setFormThreshold(e.target.value === '' ? '' : Number(e.target.value))}
+                    onValueChange={setFormThreshold}
                     required
                   />
                 </div>
@@ -653,13 +650,11 @@ export const RawJewelryView: React.FC<RawJewelryViewProps> = ({ user, onQuickOpe
 
                   <div className="form-group">
                     <label className="form-label">Low Stock Threshold</label>
-                    <input
-                      type="number"
-                      step="1"
-                      min="0"
+                    <NumberInput
+                      decimals={0}
                       className="input mono"
                       value={formThreshold}
-                      onChange={(e) => setFormThreshold(e.target.value === '' ? '' : Number(e.target.value))}
+                      onValueChange={setFormThreshold}
                       required
                     />
                   </div>

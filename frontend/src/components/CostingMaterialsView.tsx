@@ -38,6 +38,7 @@ import { exportRawMaterialsWorkbook } from '../lib/costingExcel';
 import { JewelryTypesCard } from './JewelryTypesCard';
 import { useToast } from '../context/ToastContext';
 import { errorText } from '../utils/friendlyErrors';
+import { NumberInput } from './NumberInput';
 
 interface CostingMaterialsViewProps {
   onBack?: () => void;
@@ -946,12 +947,11 @@ export const CostingMaterialsView: React.FC<CostingMaterialsViewProps> = ({
                     <label className="form-label" style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
                       Hepoxy Weight (identifier) <span className="required">*</span>
                     </label>
-                    <input
-                      type="number"
-                      step="0.01"
+                    <NumberInput
+                      decimals={2}
                       placeholder="e.g. 0.45"
                       value={materialWeightInput}
-                      onChange={(e) => setMaterialWeightInput(e.target.value)}
+                      onTextChange={setMaterialWeightInput}
                       className="input mono"
                       style={{ height: 38 }}
                       required
@@ -983,12 +983,11 @@ export const CostingMaterialsView: React.FC<CostingMaterialsViewProps> = ({
                   <label className="form-label" style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
                     Cost Price per Unit (₹) <span style={{ color: 'var(--text-secondary)', fontWeight: 400 }}>(Optional initially)</span>
                   </label>
-                  <input
-                    type="number"
-                    step="0.01"
+                  <NumberInput
+                    decimals={2}
                     placeholder="e.g. 2.50"
                     value={materialPriceInput}
-                    onChange={(e) => setMaterialPriceInput(e.target.value)}
+                    onTextChange={setMaterialPriceInput}
                     className="input mono"
                     style={{ height: 38 }}
                   />
@@ -1046,11 +1045,10 @@ export const CostingMaterialsView: React.FC<CostingMaterialsViewProps> = ({
                     <label className="form-label" style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
                       Hepoxy Weight <span className="required">*</span>
                     </label>
-                    <input
-                      type="number"
-                      step="0.01"
+                    <NumberInput
+                      decimals={2}
                       value={editWeightInput}
-                      onChange={(e) => setEditWeightInput(e.target.value)}
+                      onTextChange={setEditWeightInput}
                       className="input mono"
                       style={{ height: 38 }}
                       required
@@ -1062,12 +1060,11 @@ export const CostingMaterialsView: React.FC<CostingMaterialsViewProps> = ({
                   <label className="form-label" style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
                     Cost Price per Unit (₹)
                   </label>
-                  <input
-                    type="number"
-                    step="0.01"
+                  <NumberInput
+                    decimals={2}
                     placeholder="0.00"
                     value={editPriceInput}
-                    onChange={(e) => setEditPriceInput(e.target.value)}
+                    onTextChange={setEditPriceInput}
                     className="input mono"
                     style={{ height: 38 }}
                     autoFocus

@@ -33,6 +33,7 @@ import { emitSyncStatus } from './SyncStatusBar';
 import { parseFriendlyError, errorText } from '../utils/friendlyErrors';
 import { cacheImageBlob } from '../lib/imageCache';
 import { closeIdReader, isIdReaderOn, OCR_DOWNLOAD_MB, prepareIdReader, readIds, setIdReaderOn, type ReadBatchControl } from '../lib/ocr/idReader';
+import { NumberInput } from './NumberInput';
 
 interface QueuedImage {
   id: string;
@@ -1702,15 +1703,13 @@ export const PlatedJewelryView: React.FC<PlatedJewelryViewProps> = ({ user, onQu
                     <label className="form-label" htmlFor="create-plated-qty">
                       Quantity <span className="required">*</span>
                     </label>
-                    <input
+                    <NumberInput
+                      decimals={0}
                       id="create-plated-qty"
-                      type="number"
-                      step="1"
-                      min="0"
                       className="input mono"
                       placeholder="e.g. 50"
                       value={formQty}
-                      onChange={(e) => setFormQty(e.target.value === '' ? '' : Number(e.target.value))}
+                      onValueChange={setFormQty}
                       required
                     />
                   </div>
@@ -1738,15 +1737,13 @@ export const PlatedJewelryView: React.FC<PlatedJewelryViewProps> = ({ user, onQu
                     <label className="form-label" htmlFor="create-plated-thresh">
                       Low Stock Threshold <span className="required">*</span>
                     </label>
-                    <input
+                    <NumberInput
+                      decimals={0}
                       id="create-plated-thresh"
-                      type="number"
-                      step="1"
-                      min="0"
                       className="input mono"
                       placeholder="e.g. 10"
                       value={formThreshold}
-                      onChange={(e) => setFormThreshold(e.target.value === '' ? '' : Number(e.target.value))}
+                      onValueChange={setFormThreshold}
                       required
                     />
                   </div>
@@ -1754,15 +1751,13 @@ export const PlatedJewelryView: React.FC<PlatedJewelryViewProps> = ({ user, onQu
                     <label className="form-label" htmlFor="create-plated-cost">
                       Cost Price (₹) <span className="required">*</span>
                     </label>
-                    <input
+                    <NumberInput
+                      decimals={2}
                       id="create-plated-cost"
-                      type="number"
-                      step="0.01"
-                      min="0"
                       className="input mono"
                       placeholder="e.g. 1250.00"
                       value={formCost}
-                      onChange={(e) => setFormCost(e.target.value === '' ? '' : Number(e.target.value))}
+                      onValueChange={setFormCost}
                       required
                     />
                   </div>
@@ -1870,10 +1865,9 @@ export const PlatedJewelryView: React.FC<PlatedJewelryViewProps> = ({ user, onQu
                   </div>
                   <div className="form-group">
                     <label className="form-label">Threshold</label>
-                    <input
-                      type="number" step="1" min="0" className="input mono"
+                    <NumberInput decimals={0} className="input mono"
                       value={formThreshold}
-                      onChange={(e) => setFormThreshold(e.target.value === '' ? '' : Number(e.target.value))}
+                      onValueChange={setFormThreshold}
                       required
                     />
                   </div>
@@ -1881,10 +1875,9 @@ export const PlatedJewelryView: React.FC<PlatedJewelryViewProps> = ({ user, onQu
 
                 <div className="form-group">
                   <label className="form-label">Cost Price (₹)</label>
-                  <input
-                    type="number" step="0.01" min="0" className="input mono"
+                  <NumberInput decimals={2} className="input mono"
                     value={formCost}
-                    onChange={(e) => setFormCost(e.target.value === '' ? '' : Number(e.target.value))}
+                    onValueChange={setFormCost}
                     required
                   />
                   <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>

@@ -22,6 +22,7 @@ import { syncEngine } from '../lib/syncEngine';
 import type { InventoryCategory, BaseInventoryItem, User } from '../types';
 import { RecentStockOps, confirmAndUndo } from './RecentStockOps';
 import { useToast } from '../context/ToastContext';
+import { NumberInput } from './NumberInput';
 
 interface StockOperationsViewProps {
   user?: User;
@@ -508,16 +509,13 @@ export const StockOperationsView: React.FC<StockOperationsViewProps> = ({
             <label className="form-label" htmlFor="stock-quantity">
               Quantity to {operation === 'add' ? 'Add' : 'Deduct'} {selectedItem ? `(${selectedItem.unit})` : ''}
             </label>
-            <input
+            <NumberInput
+              decimals={isFoil ? 3 : 0}
               id="stock-quantity"
-              type="number"
-              step={isFoil ? 'any' : '1'}
-              min={isFoil ? '0.001' : '1'}
-              inputMode={isFoil ? 'decimal' : 'numeric'}
               className={`input mono ${isInsufficient || hasDisallowedDecimal ? 'error' : ''}`}
               placeholder="Enter amount..."
               value={quantity}
-              onChange={(e) => setQuantity(e.target.value === '' ? '' : Number(e.target.value))}
+              onValueChange={setQuantity}
               required
             />
             {hasDisallowedDecimal && (

@@ -23,6 +23,7 @@ import { blockIfOffline, OFFLINE_TITLE } from '../utils/offlineGuard';
 import { GeneratePdfButton } from './GeneratePdfButton';
 import { emitSyncStatus } from './SyncStatusBar';
 import { parseFriendlyError, errorText } from '../utils/friendlyErrors';
+import { NumberInput } from './NumberInput';
 
 interface FoilViewProps {
   user: User;
@@ -602,14 +603,12 @@ export const FoilView: React.FC<FoilViewProps> = ({ user, onQuickOperate }) => {
                     <label className="form-label">
                       Initial Weight (KGS) <span className="required">*</span>
                     </label>
-                    <input
-                      type="number"
-                      step="any"
-                      min="0"
+                    <NumberInput
+                      decimals={3}
                       className="input mono"
                       placeholder="e.g. 15.5"
                       value={formQty}
-                      onChange={(e) => setFormQty(e.target.value === '' ? '' : Number(e.target.value))}
+                      onValueChange={setFormQty}
                       required
                     />
                   </div>
@@ -625,14 +624,12 @@ export const FoilView: React.FC<FoilViewProps> = ({ user, onQuickOperate }) => {
                     <label className="form-label">
                       Low Stock Threshold (KGS) <span className="required">*</span>
                     </label>
-                    <input
-                      type="number"
-                      step="any"
-                      min="0"
+                    <NumberInput
+                      decimals={3}
                       className="input mono"
                       placeholder="e.g. 5"
                       value={formThreshold}
-                      onChange={(e) => setFormThreshold(e.target.value === '' ? '' : Number(e.target.value))}
+                      onValueChange={setFormThreshold}
                       required
                     />
                   </div>
@@ -641,14 +638,12 @@ export const FoilView: React.FC<FoilViewProps> = ({ user, onQuickOperate }) => {
                     <label className="form-label">
                       Cost Price / KG (₹) <span className="required">*</span>
                     </label>
-                    <input
-                      type="number"
-                      step="0.01"
-                      min="0"
+                    <NumberInput
+                      decimals={2}
                       className="input mono"
                       placeholder="e.g. 78500.00"
                       value={formCost}
-                      onChange={(e) => setFormCost(e.target.value === '' ? '' : Number(e.target.value))}
+                      onValueChange={setFormCost}
                       required
                     />
                   </div>
@@ -700,26 +695,22 @@ export const FoilView: React.FC<FoilViewProps> = ({ user, onQuickOperate }) => {
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
                   <div className="form-group">
                     <label className="form-label">Low Stock Threshold (KGS)</label>
-                    <input
-                      type="number"
-                      step="any"
-                      min="0"
+                    <NumberInput
+                      decimals={3}
                       className="input mono"
                       value={formThreshold}
-                      onChange={(e) => setFormThreshold(e.target.value === '' ? '' : Number(e.target.value))}
+                      onValueChange={setFormThreshold}
                       required
                     />
                   </div>
 
                   <div className="form-group">
                     <label className="form-label">Cost Price / KG (₹)</label>
-                    <input
-                      type="number"
-                      step="0.01"
-                      min="0"
+                    <NumberInput
+                      decimals={2}
                       className="input mono"
                       value={formCost}
-                      onChange={(e) => setFormCost(e.target.value === '' ? '' : Number(e.target.value))}
+                      onValueChange={setFormCost}
                       required
                     />
                   </div>
