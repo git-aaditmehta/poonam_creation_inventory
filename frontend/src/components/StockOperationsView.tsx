@@ -201,6 +201,7 @@ export const StockOperationsView: React.FC<StockOperationsViewProps> = ({
           display_item_id: selectedItem.item_id,
           unit: selectedItem.unit,
           ...(remarksText ? { remarks: remarksText } : {}),
+          performed_at: nowIso, // the moment it was done here, kept even if it uploads later (offline)
         }),
       });
 

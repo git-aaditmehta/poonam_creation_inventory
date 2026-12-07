@@ -32,7 +32,7 @@ type ChangeResult =
  */
 async function applyChange(
   env: Env,
-  o: { table: string; category: Category; itemUuid: string; operation: 'add' | 'subtract'; qty: number; idempotencyKey: string; userId: string; username: string; reversesId: string | null; remarks: string | null },
+  o: { table: string; category: Category; itemUuid: string; operation: 'add' | 'subtract'; qty: number; idempotencyKey: string; userId: string; username: string; reversesId: string | null; remarks: string | null; at?: string | null },
 ): Promise<ChangeResult> {
   const { table, category, operation, qty } = o;
   const txId = generateId();
@@ -47,8 +47,8 @@ async function applyChange(
   const beforeExpr = operation === 'add' ? 'ROUND(quantity - ?, 3)' : 'ROUND(quantity + ?, 3)';
   const insertTxSQL = `INSERT INTO transactions
     (id, category, item_id, item_display_id, operation, quantity_before,
-     quantity_change, quantity_after, unit, performed_by, performer_name, idempotency_key, reverses_id, remarks)
-    SELECT ?, ?, id, item_id, ?, ${beforeExpr}, ?, quantity, unit, ?, ?, ?, ?, ?
+     quantity_change, quantity_after, unit, performed_by, performer_name, idempotency_key, reverses_id, remarks, created_at)
+    SELECT ?, ?, id, item_id, ?, ${beforeExpr}, ?, quantity, unit, ?, ?, ?, ?, ?, COALESCE(?, datetime('now'))
     FROM ${table} WHERE id = ? AND changes() = 1`;
   const itemSyncSQL = `INSERT INTO sync_changes (entity_type, entity_id, operation, payload)
     SELECT ?, id, 'UPDATE', json_object('id', id, 'item_id', item_id, 'quantity', quantity, 'unit', unit, 'updated_at', ?)
@@ -64,7 +64,7 @@ async function applyChange(
   try {
     await env.DB.batch([
       env.DB.prepare(updateSQL).bind(...updateBindings),
-      env.DB.prepare(insertTxSQL).bind(txId, category, operation, qty, qty, o.userId, o.username, o.idempotencyKey, o.reversesId, o.remarks, o.itemUuid),
+      env.DB.prepare(insertTxSQL).bind(txId, category, operation, qty, qty, o.userId, o.username, o.idempotencyKey, o.reversesId, o.remarks, o.at ?? null, o.itemUuid),
       env.DB.prepare(itemSyncSQL).bind(table, nowIso, o.itemUuid, txId),
       env.DB.prepare(txSyncSQL).bind(txId),
     ]);
@@ -94,6 +94,19 @@ async function applyChange(
 }
 
 /**
+ * When the operation was performed, as recorded on the phone (fixed 2026-12-07): an operation made offline on the 3rd
+ * and uploaded on the 4th keeps the 3rd. Stored in the database's own format (UTC "YYYY-MM-DD HH:MM:SS").
+ * Missing or unreadable → the time it reaches the cloud; a time ahead of the cloud's clock (a phone clock set
+ * wrong) → the cloud's time, so nothing is ever dated in the future.
+ */
+function performedAt(v: unknown): string | null {
+  if (typeof v !== 'string' || v.length > 40) return null;
+  const t = Date.parse(v);
+  if (!Number.isFinite(t) || t > Date.now()) return null;
+  return new Date(t).toISOString().slice(0, 19).replace('T', ' ');
+}
+
+/**
  * POST /api/stock/operate
  *
  * Atomic stock operation: validates, updates quantity, and inserts
@@ -113,6 +126,7 @@ stock.post('/operate', authMiddleware, async (c) => {
     quantity?: number;
     idempotency_key?: string;
     remarks?: string | null;
+    performed_at?: string;
   }>();
 
   // --- Validate input ---
@@ -182,6 +196,7 @@ stock.post('/operate', authMiddleware, async (c) => {
   const done = await applyChange(c.env, {
     table, category, itemUuid: item.id, operation, qty: changeQty, idempotencyKey,
     userId: session.userId, username: session.username, reversesId: null, remarks: remarks as string | null,
+    at: performedAt(body.performed_at),
   });
   if ('error' in done) return c.json(done.body, done.status);
   const { txId, tx } = done;

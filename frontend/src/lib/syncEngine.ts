@@ -405,6 +405,9 @@ class SyncEngine {
       try { payload = JSON.parse(op.payload); } catch { payload = op.payload; }
       try {
         await updatePendingOpStatus(op.id, 'SYNCING');
+        // A stock operation keeps the time it was made, even if it uploads later. Operations queued before
+        // this was added carry no time: the moment they were queued is that time.
+        if (op.endpoint === STOCK_ENDPOINT && payload && typeof payload === 'object' && !payload.performed_at) payload.performed_at = op.created_at;
 
         const result = await apiRequest(op.endpoint, op.method, payload);
 
