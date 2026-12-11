@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   History,
   Download,
@@ -21,6 +21,7 @@ import { useToast } from '../context/ToastContext';
 import { errorText } from '../utils/friendlyErrors';
 import { StockPdfModal } from './StockPdfModal';
 import type { GeneratedPdfResult } from '../utils/pdfGenerator';
+import { TopPager, scrollToListTop } from './TopPager';
 
 export const TransactionHistoryView: React.FC<{ user: User | null }> = ({ user }) => {
   const { showToast } = useToast();
@@ -29,6 +30,7 @@ export const TransactionHistoryView: React.FC<{ user: User | null }> = ({ user }
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
+  const listTopRef = useRef<HTMLDivElement | null>(null);
   const [page, setPage] = useState(1);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -474,6 +476,9 @@ export const TransactionHistoryView: React.FC<{ user: User | null }> = ({ user }
         </div>
       )}
 
+      {/* Page switcher at the top-right (floats once scrolled) */}
+      <TopPager page={page} totalPages={totalPages} onPageChange={setPage} anchorRef={listTopRef} />
+
       {/* Transactions Table */}
       {isLoading ? (
         <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--text-muted)' }}>
@@ -597,7 +602,7 @@ export const TransactionHistoryView: React.FC<{ user: User | null }> = ({ user }
           <button
             className="btn btn-secondary"
             disabled={page <= 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            onClick={() => { setPage((p) => Math.max(1, p - 1)); scrollToListTop(listTopRef.current); }}
           >
             Previous
           </button>
@@ -607,7 +612,7 @@ export const TransactionHistoryView: React.FC<{ user: User | null }> = ({ user }
           <button
             className="btn btn-secondary"
             disabled={page >= totalPages}
-            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+            onClick={() => { setPage((p) => Math.min(totalPages, p + 1)); scrollToListTop(listTopRef.current); }}
           >
             Next
           </button>

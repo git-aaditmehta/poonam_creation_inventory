@@ -35,6 +35,9 @@ import {
   formatRupees,
   roundTo2,
   normalizeQuantity,
+  allowsDecimalQuantity,
+  formatQuantity,
+  lineCost,
   type CostingMaterialEntry,
 } from '../lib/costingEngine';
 import { CostingMaterialsView } from './CostingMaterialsView';
@@ -336,8 +339,8 @@ export const CostingView: React.FC<CostingViewProps> = ({
     const mat = availableCategoryMaterials.find((m) => m.id === selectedAddMaterialId);
     if (!mat) return;
 
-    // Check quantity rule: empty defaults to 1, otherwise whole number > 0
-    const qtyNorm = normalizeQuantity(materialQtyInput);
+    // Quantity rule: empty defaults to 1, otherwise a whole number > 0 (Hepoxy: up to 2 decimals, like 0.50)
+    const qtyNorm = normalizeQuantity(materialQtyInput, allowsDecimalQuantity(editingCell.categoryId));
     if (!qtyNorm.valid) {
       showToast('error', 'Quantity Error', qtyNorm.error || 'Invalid quantity');
       return;
@@ -395,6 +398,15 @@ export const CostingView: React.FC<CostingViewProps> = ({
     if (pendingPriceSave.current) await pendingPriceSave.current.catch(() => undefined);
     pendingPriceSave.current = null;
     const cellMaterials = cellRef.current;
+
+    // Never save a wrong amount silently (an invalid one would otherwise be stored as 1)
+    for (const m of cellMaterials) {
+      const q = normalizeQuantity(m.quantity, allowsDecimalQuantity(m.categoryId));
+      if (!q.valid) {
+        showToast('error', 'Quantity Error', `${m.materialName || 'Material'}: ${q.error}. Nothing was saved.`);
+        return;
+      }
+    }
 
     const costing = costings.find((c) => c.id === editingCell.costingId);
     if (!costing) return;
@@ -895,7 +907,7 @@ export const CostingView: React.FC<CostingViewProps> = ({
                                       </td>
                                       <td style={{ padding: '8px 12px', fontWeight: 600, color: 'var(--text-primary)' }}>{m.materialName}</td>
                                       <td style={{ padding: '8px 12px', textAlign: 'right', color: 'var(--text-primary)' }}>
-                                        {m.weight != null ? `${m.weight.toFixed(2)} gms` : m.quantity}
+                                        {m.weight != null ? `${formatQuantity(m.quantity, m.categoryId)} × ${m.weight.toFixed(2)} gms` : formatQuantity(m.quantity, m.categoryId)}
                                       </td>
                                       <td style={{ padding: '8px 12px', textAlign: 'right', color: 'var(--text-primary)' }}>
                                         {m.hasMissingPrice ? (
@@ -1169,7 +1181,7 @@ export const CostingView: React.FC<CostingViewProps> = ({
                                     }}
                                   >
                                     <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
-                                      {m.materialName} ({m.quantity})
+                                      {m.materialName} ({formatQuantity(m.quantity, m.categoryId)})
                                     </span>
                                     <span style={{ fontWeight: 600, color: m.hasMissingPrice ? '#D97706' : 'var(--teal-deep)', marginLeft: 8 }}>
                                       {m.hasMissingPrice ? 'Missing' : formatRupees(m.extendedCost)}
@@ -1470,6 +1482,7 @@ export const CostingView: React.FC<CostingViewProps> = ({
                             ) : (
                               <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
                                 Unit: <strong style={{ color: 'var(--teal-deep)' }}>{formatRupees(mat.unitCost)}</strong>
+                                {mat.weight != null && allowsDecimalQuantity(mat.categoryId) ? ` (${Number(mat.weight).toFixed(2)} gms)` : ''}
                               </span>
                             )}
                           </div>
@@ -1478,12 +1491,23 @@ export const CostingView: React.FC<CostingViewProps> = ({
                           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                             <span style={{ fontSize: 12, color: 'var(--text-secondary)', fontWeight: 500 }}>Qty:</span>
                             <NumberInput
-                              decimals={0}
+                              decimals={allowsDecimalQuantity(mat.categoryId) ? 2 : 0}
                               value={mat.quantity !== undefined ? String(mat.quantity) : '1'}
                               onTextChange={(t) => handleUpdateCellMaterialQty(idx, t)}
-                              style={{ width: 60, height: 30, fontSize: 12, textAlign: 'center' }}
+                              style={{ width: 64, height: 30, fontSize: 12, textAlign: 'center' }}
                               className="input mono"
+                              aria-label={`Quantity of ${mat.materialName}`}
                             />
+                            {(() => {
+                              // Live line cost, so 0.50 × ₹40 = ₹20.00 can be checked before saving
+                              if (hasMissingPrice || mat.unitCost === null || mat.unitCost === undefined) return null;
+                              const q = normalizeQuantity(mat.quantity, allowsDecimalQuantity(mat.categoryId));
+                              return (
+                                <span className="mono" style={{ fontSize: 12, fontWeight: 700, color: q.valid ? 'var(--teal-deep)' : '#D97706', minWidth: 70 }}>
+                                  {q.valid ? `= ${formatRupees(lineCost(q.quantity, mat.unitCost))}` : 'Check qty'}
+                                </span>
+                              );
+                            })()}
                           </div>
 
                           <button
@@ -1539,13 +1563,15 @@ export const CostingView: React.FC<CostingViewProps> = ({
                   </select>
 
                   <NumberInput
-                    decimals={0}
-                    placeholder="Qty (1)"
+                    decimals={allowsDecimalQuantity(editingCell.categoryId) ? 2 : 0}
+                    placeholder={allowsDecimalQuantity(editingCell.categoryId) ? 'e.g. 0.50' : 'Qty (1)'}
                     value={materialQtyInput}
                     onTextChange={setMaterialQtyInput}
                     style={{ width: 80, height: 36, fontSize: 13, textAlign: 'center' }}
                     className="input mono"
-                    title="Quantity (defaults to 1 if left empty)"
+                    title={allowsDecimalQuantity(editingCell.categoryId)
+                      ? 'Amount of this hepoxy entry, up to 2 decimals (0.50 of a ₹40 entry = ₹20). Empty = 1'
+                      : 'Quantity (defaults to 1 if left empty)'}
                   />
 
                   <button

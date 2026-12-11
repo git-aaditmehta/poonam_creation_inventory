@@ -1274,3 +1274,56 @@ code, kbd, pre, .mono {
   .detail-panel.history-open .detail-panel-image { height: 24vh; min-height: 0; flex: 0 0 auto; }
   .detail-panel.history-open .detail-panel-info { overflow-y: auto; flex: 1 1 auto; min-height: 0; }
 }
+
+/* ---- Page switcher at the top-right of a list (TopPager.tsx, agreed 2026-12-11) ---- */
+.top-pager-row {
+  display: flex;
+  justify-content: flex-end;
+  margin: 0 0 10px;
+  scroll-margin-top: 70px;
+}
+.top-pager-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  background: var(--bg-surface-1);
+  border: 1px solid var(--border-medium);
+  border-radius: 999px;
+  padding: 2px;
+  font-size: 12px;
+  line-height: 1;
+}
+.top-pager-pill.floating {
+  position: fixed;
+  top: 70px; /* just under the 60px header */
+  right: 16px;
+  z-index: 29; /* under the header (30), menus and pop-ups */
+  box-shadow: 0 4px 14px rgba(44, 62, 80, 0.18);
+  background: var(--bg-surface-1);
+}
+.top-pager-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 28px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--teal-deep);
+  cursor: pointer;
+  padding: 0;
+}
+.top-pager-btn:hover:not(:disabled) { background: var(--teal-faint); }
+.top-pager-btn:disabled { color: var(--text-muted); opacity: 0.45; cursor: default; }
+.top-pager-label {
+  min-width: 44px;
+  text-align: center;
+  font-weight: 700;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+@media (max-width: 900px) {
+  .top-pager-pill.floating { right: 10px; top: 68px; }
+}

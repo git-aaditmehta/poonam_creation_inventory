@@ -11,6 +11,7 @@
 import { api } from '../api';
 import { localDb } from './localDb';
 import { getCostingMultiplierX, recalculateSingleJewelryCosting, type CostingEntity } from './costingDb';
+import { allowsDecimalQuantity } from './costingEngine';
 import { isDailyLimitError, dailyLimitMessage, errorText } from '../utils/friendlyErrors';
 
 const BATCH = 200;
@@ -174,7 +175,10 @@ async function buildChange(entity: CostingEntity, id: string, updated_at: string
             category_id: l.category_id,
             material_id: l.material_id,
             material_name: l.material_name || '',
-            quantity: Math.max(1, Math.round(Number(l.quantity) || 1)),
+            // Hepoxy keeps its 2 decimals (0.50 g); other materials are whole pieces
+            quantity: allowsDecimalQuantity(l.category_id)
+              ? (Number(l.quantity) > 0 ? Math.round(Number(l.quantity) * 100) / 100 : 1)
+              : Math.max(1, Math.round(Number(l.quantity) || 1)),
             weight: l.weight === null || l.weight === undefined ? null : Number(l.weight),
           })),
         },

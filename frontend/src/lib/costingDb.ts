@@ -11,6 +11,7 @@ import { compareStoneNames } from '../utils/itemOrder';
 import { localDb } from './localDb';
 import {
   calculateJewelryCost,
+  lineCost,
   roundTo2,
   type CostingMaterialEntry,
   type CalculatedJewelryCost,
@@ -653,7 +654,7 @@ export async function propagateMaterialCostPrice(
 
   // Update each material row's unit_cost and extended_cost
   for (const row of affectedRows) {
-    const extCost = roundTo2(row.quantity * price);
+    const extCost = lineCost(Number(row.quantity), price);
     await localDb.exec(
       'UPDATE jewelry_costing_materials SET unit_cost = ?, extended_cost = ? WHERE id = ?',
       [price, extCost, row.id]

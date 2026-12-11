@@ -33,6 +33,7 @@ import {
 import {
   roundTo2,
   normalizeQuantity,
+  allowsDecimalQuantity,
   formatRupees,
   type CostingMaterialEntry,
 } from '../lib/costingEngine';
@@ -711,7 +712,7 @@ export const CostingExcelRestoreModal: React.FC<CostingExcelRestoreModalProps> =
               const materialId = rawMatId || `mat_${matName.replace(/\s+/g, '_')}`;
 
               const rawQty = getFieldValue('quantity', row, targetSheet) || '1';
-              const qtyNorm = normalizeQuantity(rawQty);
+              const qtyNorm = normalizeQuantity(rawQty, allowsDecimalQuantity(catId));
               if (!qtyNorm.valid && qtyNorm.error) {
                 errors.push(`${matName || 'Material'}: ${qtyNorm.error}`);
               }

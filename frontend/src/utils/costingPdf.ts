@@ -1,6 +1,7 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import type { GeneratedPdfResult } from './pdfGenerator';
+import { formatQuantity } from '../lib/costingEngine';
 
 /**
  * Jewelry Costing PDF (requested 2026-11-21): the Spreadsheet view on paper. One row per design, one column per
@@ -67,7 +68,7 @@ export function generateCostingPdf({ categories, rows, multiplierX, totals, sear
     r.incomplete ? `${r.itemId}\n(missing prices)` : r.itemId,
     `${r.weight.toFixed(2)} gms\n${rs(r.weightCost)}`,
     ...categories.map((c) =>
-      (r.cells[c.id] || []).map((m) => `${m.name} (${m.quantity})  ${m.cost === null ? 'Missing price' : rs(m.cost)}`).join('\n'),
+      (r.cells[c.id] || []).map((m) => `${m.name} (${formatQuantity(m.quantity, c.id)})  ${m.cost === null ? 'Missing price' : rs(m.cost)}`).join('\n'),
     ),
     rs(r.totalCost),
   ]);

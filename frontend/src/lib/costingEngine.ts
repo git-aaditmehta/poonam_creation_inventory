@@ -65,8 +65,31 @@ export function formatRupees(amount: number | null | undefined): string {
   return `₹${amount.toFixed(2)}`;
 }
 
-/** Parse and normalize material quantity: blank/empty/undefined -> 1, otherwise strictly positive integer */
-export function normalizeQuantity(qty: number | string | null | undefined): {
+/**
+ * Hepoxy is costed by weight, so its amount on a design may have up to 2 decimals (0.50 of a ₹40 entry = ₹20,
+ * agreed 2026-12-11). Every other category is counted pieces and stays a whole number.
+ */
+export function allowsDecimalQuantity(categoryId: string | null | undefined): boolean {
+  if (!categoryId) return false;
+  const n = String(categoryId).toLowerCase().trim().replace(/[\s-]+/g, '_');
+  return n === 'hepoxy' || n === 'hepoxys';
+}
+
+/** How an amount is shown: Hepoxy always with 2 decimals (0.50), other materials as the whole number */
+export function formatQuantity(quantity: number | string | null | undefined, categoryId: string | null | undefined): string {
+  const n = Number(quantity);
+  if (quantity === null || quantity === undefined || quantity === '' || !Number.isFinite(n)) return String(quantity ?? '');
+  return allowsDecimalQuantity(categoryId) ? n.toFixed(2) : String(n);
+}
+
+/** Largest amount accepted on one line (the cloud refuses anything bigger) */
+export const MAX_LINE_QUANTITY = 100000;
+
+/**
+ * Parse and normalize material quantity: blank/empty/undefined -> 1, otherwise a strictly positive whole number,
+ * or (when `decimals` is true, i.e. Hepoxy) a positive number with at most 2 decimal places.
+ */
+export function normalizeQuantity(qty: number | string | null | undefined, decimals = false): {
   valid: boolean;
   quantity: number;
   error?: string;
@@ -75,20 +98,38 @@ export function normalizeQuantity(qty: number | string | null | undefined): {
     return { valid: true, quantity: 1 };
   }
 
-  const num = typeof qty === 'number' ? qty : Number(qty);
-  if (isNaN(num)) {
+  const num = typeof qty === 'number' ? qty : Number(String(qty).trim());
+  if (isNaN(num) || !Number.isFinite(num)) {
     return { valid: false, quantity: 1, error: 'Quantity must be a number' };
   }
 
-  if (!Number.isInteger(num)) {
+  if (decimals) {
+    if (Math.abs(num * 100 - Math.round(num * 100)) > 1e-6) {
+      return { valid: false, quantity: 1, error: 'Hepoxy weight can have at most 2 decimals (like 0.45)' };
+    }
+  } else if (!Number.isInteger(num)) {
     return { valid: false, quantity: 1, error: 'Quantity must be a whole number' };
   }
 
-  if (num <= 0) {
-    return { valid: false, quantity: 1, error: 'Quantity must be greater than zero' };
+  const clean = decimals ? Math.round(num * 100) / 100 : num;
+  if (clean <= 0) {
+    return { valid: false, quantity: 1, error: decimals ? 'Hepoxy weight must be greater than zero' : 'Quantity must be greater than zero' };
+  }
+  if (clean > MAX_LINE_QUANTITY) {
+    return { valid: false, quantity: 1, error: `Quantity can be at most ${MAX_LINE_QUANTITY}` };
   }
 
-  return { valid: true, quantity: num };
+  return { valid: true, quantity: clean };
+}
+
+/**
+ * Line cost = amount × unit price, worked out in whole paise so decimals never drift
+ * (0.15 × ₹0.10 = ₹0.02, 0.50 × ₹40 = ₹20.00). For whole amounts the result is identical to before.
+ */
+export function lineCost(quantity: number, unitCost: number): number {
+  const qtyHundredths = Math.round(quantity * 100);
+  const pricePaisa = Math.round(unitCost * 100);
+  return Math.round((qtyHundredths * pricePaisa) / 100) / 100;
 }
 
 /** Validate jewelry weight (must be > 0 and finite) */
@@ -167,7 +208,7 @@ export function calculateJewelryCost(
   let hasAnyMissingPrice = false;
 
   for (const m of rawMaterials) {
-    const qtyResult = normalizeQuantity(m.quantity);
+    const qtyResult = normalizeQuantity(m.quantity, allowsDecimalQuantity(m.categoryId));
     if (!qtyResult.valid && qtyResult.error) {
       validationErrors.push(`${m.materialName || 'Material'}: ${qtyResult.error}`);
     }
@@ -191,7 +232,7 @@ export function calculateJewelryCost(
         weight: m.weight ?? null,
       });
     } else {
-      const extCost = roundTo2(qty * unitCost);
+      const extCost = lineCost(qty, unitCost);
       materialsCostPaisa += Math.round(extCost * 100);
 
       calculatedMaterials.push({

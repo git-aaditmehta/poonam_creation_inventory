@@ -24,7 +24,7 @@ import {
   getCostingCategories,
   getCostingMaterialsByCategory,
 } from './costingDb';
-import { roundTo2, normalizeQuantity, type CostingMaterialEntry } from './costingEngine';
+import { roundTo2, normalizeQuantity, allowsDecimalQuantity, lineCost, formatQuantity, type CostingMaterialEntry } from './costingEngine';
 import { localDb } from './localDb';
 import { todayIST } from '../utils/time';
 
@@ -83,7 +83,7 @@ export function buildJewelryCostingWorkbook(
         row[`${cat.name} Cost (₹)`] = 0;
       } else {
         row[`${cat.name} Composition`] = catMats
-          .map((m) => `${m.materialName} (Qty: ${m.quantity} @ ${m.unitCost !== null ? `₹${m.unitCost.toFixed(2)}` : 'No Price'})`)
+          .map((m) => `${m.materialName} (Qty: ${formatQuantity(m.quantity, m.categoryId)} @ ${m.unitCost !== null ? `₹${m.unitCost.toFixed(2)}` : 'No Price'})`)
           .join(', ');
         const catSum = catMats.reduce((acc, m) => acc + (m.extendedCost || 0), 0);
         row[`${cat.name} Cost (₹)`] = roundTo2(catSum);
@@ -122,7 +122,7 @@ export function buildJewelryCostingWorkbook(
       for (const m of r.materials) {
         const cat = categories.find((c) => c.id === m.categoryId);
         const extCost = m.unitCost !== null && m.unitCost !== undefined
-          ? roundTo2((typeof m.quantity === 'number' ? m.quantity : 1) * m.unitCost)
+          ? lineCost(typeof m.quantity === 'number' ? m.quantity : 1, m.unitCost)
           : '';
 
         breakdownRows.push({
@@ -468,7 +468,7 @@ async function parseJewelryCostingImport(
       const materialId = rawMatId || `mat_${matName.replace(/\s+/g, '_')}`;
 
       const rawQty = r[BK.QUANTITY] || r['qty'] || '1';
-      const qtyNorm = normalizeQuantity(rawQty);
+      const qtyNorm = normalizeQuantity(rawQty, allowsDecimalQuantity(catId));
       if (!qtyNorm.valid && qtyNorm.error) {
         errors.push(`${matName || 'Material'}: ${qtyNorm.error}`);
       }

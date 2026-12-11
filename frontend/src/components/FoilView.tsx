@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Search,
   Plus,
@@ -25,6 +25,7 @@ import { emitSyncStatus } from './SyncStatusBar';
 import { parseFriendlyError, errorText } from '../utils/friendlyErrors';
 import { NumberInput } from './NumberInput';
 import { saveItemEdit, editMessage } from '../lib/itemEdit';
+import { TopPager, scrollToListTop } from './TopPager';
 
 interface FoilViewProps {
   user: User;
@@ -40,6 +41,7 @@ export const FoilView: React.FC<FoilViewProps> = ({ user, onQuickOperate }) => {
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+  const listTopRef = useRef<HTMLDivElement | null>(null);
   const [search, setSearch] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [valuation, setValuation] = useState<number | null>(null);
@@ -419,6 +421,9 @@ export const FoilView: React.FC<FoilViewProps> = ({ user, onQuickOperate }) => {
         </div>
       </div>
 
+      {/* Page switcher at the top-right (floats once scrolled) */}
+      <TopPager page={page} totalPages={totalPages} onPageChange={setPage} anchorRef={listTopRef} />
+
       {/* Table */}
       {isLoading ? (
         <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--text-muted)' }}>
@@ -554,7 +559,7 @@ export const FoilView: React.FC<FoilViewProps> = ({ user, onQuickOperate }) => {
           <button
             className="btn btn-secondary"
             disabled={page <= 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            onClick={() => { setPage((p) => Math.max(1, p - 1)); scrollToListTop(listTopRef.current); }}
           >
             Previous
           </button>
@@ -564,7 +569,7 @@ export const FoilView: React.FC<FoilViewProps> = ({ user, onQuickOperate }) => {
           <button
             className="btn btn-secondary"
             disabled={page >= totalPages}
-            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+            onClick={() => { setPage((p) => Math.min(totalPages, p + 1)); scrollToListTop(listTopRef.current); }}
           >
             Next
           </button>

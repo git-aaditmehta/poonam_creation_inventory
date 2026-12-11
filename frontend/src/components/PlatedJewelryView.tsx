@@ -35,6 +35,7 @@ import { cacheImageBlob } from '../lib/imageCache';
 import { closeIdReader, isIdReaderOn, OCR_DOWNLOAD_MB, prepareIdReader, readIds, setIdReaderOn, type ReadBatchControl } from '../lib/ocr/idReader';
 import { NumberInput } from './NumberInput';
 import { saveItemEdit, editMessage } from '../lib/itemEdit';
+import { TopPager, scrollToListTop } from './TopPager';
 
 interface QueuedImage {
   id: string;
@@ -62,6 +63,7 @@ export const PlatedJewelryView: React.FC<PlatedJewelryViewProps> = ({ user, onQu
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+  const listTopRef = useRef<HTMLDivElement | null>(null);
   const [search, setSearch] = useState('');
   // Jewelry-type chips: always start on All (not remembered)
   const [jewelryCat, setJewelryCat] = useState<JewelryCategory | null>(null);
@@ -884,6 +886,9 @@ export const PlatedJewelryView: React.FC<PlatedJewelryViewProps> = ({ user, onQu
         }}
       />
 
+      {/* Page switcher at the top-right (floats once scrolled) */}
+      <TopPager page={page} totalPages={totalPages} onPageChange={setPage} anchorRef={listTopRef} />
+
       {/* Grid */}
       {isLoading ? (
         <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--text-muted)' }}>
@@ -1050,13 +1055,13 @@ export const PlatedJewelryView: React.FC<PlatedJewelryViewProps> = ({ user, onQu
       {/* Pagination */}
       {totalPages > 1 && (
         <div style={{ display: 'flex', justifyContent: 'center', gap: 10, marginTop: 28, alignItems: 'center' }}>
-          <button className="btn btn-secondary" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
+          <button className="btn btn-secondary" disabled={page <= 1} onClick={() => { setPage((p) => Math.max(1, p - 1)); scrollToListTop(listTopRef.current); }}>
             Previous
           </button>
           <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
             Page <strong>{page}</strong> of <strong>{totalPages}</strong>
           </span>
-          <button className="btn btn-secondary" disabled={page >= totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))}>
+          <button className="btn btn-secondary" disabled={page >= totalPages} onClick={() => { setPage((p) => Math.min(totalPages, p + 1)); scrollToListTop(listTopRef.current); }}>
             Next
           </button>
         </div>

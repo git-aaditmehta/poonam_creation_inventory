@@ -26,6 +26,12 @@ const TABLE: Record<Entity, { table: string; key: string }> = {
   jewelry: { table: 'costing_jewelry', key: 'id' },
 };
 const SYSTEM_CATEGORY_IDS = new Set(['ad_stone', 'kundan_stone', 'mop', 'hepoxy']);
+
+/** Same rule as allowsDecimalQuantity in the app (frontend/src/lib/costingEngine.ts) */
+function isHepoxyCategory(categoryId: unknown): boolean {
+  const n = String(categoryId ?? '').toLowerCase().trim().replace(/[\s-]+/g, '_');
+  return n === 'hepoxy' || n === 'hepoxys';
+}
 const SETTING_KEYS = new Set(['multiplier_x', 'kundan_hidden']);
 const MAX_PUSH = 200;
 const PULL_LIMIT = 2000;
@@ -119,9 +125,19 @@ function validate(c: any, nowIso: string): Clean | string {
       for (const l of d.lines as any[]) {
         if (!l || typeof l !== 'object') return 'invalid line';
         if (!str(l.category_id, 1, 100) || !str(l.material_id, 1, 120) || !str(l.material_name, 0, 200)) return 'invalid line';
-        if (!Number.isInteger(l.quantity) || l.quantity < 1 || l.quantity > 100000) return 'line quantity must be a whole number ≥ 1';
+        // Hepoxy is costed by weight: up to 2 decimals (agreed 2026-12-11). Everything else is whole pieces.
+        let quantity: number;
+        if (isHepoxyCategory(l.category_id)) {
+          if (typeof l.quantity !== 'number' || !Number.isFinite(l.quantity)) return 'hepoxy weight must be a number';
+          if (Math.abs(l.quantity * 100 - Math.round(l.quantity * 100)) > 1e-6) return 'hepoxy weight can have at most 2 decimals';
+          quantity = Math.round(l.quantity * 100) / 100;
+          if (quantity <= 0 || quantity > 100000) return 'hepoxy weight must be more than 0 and at most 100000';
+        } else {
+          if (!Number.isInteger(l.quantity) || l.quantity < 1 || l.quantity > 100000) return 'line quantity must be a whole number ≥ 1';
+          quantity = l.quantity;
+        }
         if (!numOrNull(l.weight, 0, 1e6)) return 'invalid line weight';
-        lines.push({ category_id: l.category_id, material_id: l.material_id, material_name: l.material_name, quantity: l.quantity, weight: l.weight ?? null });
+        lines.push({ category_id: l.category_id, material_id: l.material_id, material_name: l.material_name, quantity, weight: l.weight ?? null });
       }
       const lines_json = JSON.stringify(lines);
       if (lines_json.length > MAX_LINES_JSON) return 'too many material lines';
