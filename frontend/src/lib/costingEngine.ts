@@ -82,6 +82,18 @@ export function formatQuantity(quantity: number | string | null | undefined, cat
   return allowsDecimalQuantity(categoryId) ? n.toFixed(2) : String(n);
 }
 
+/**
+ * Tidy a typed Hepoxy amount to 2 decimals when the box is left: 1.5 → 1.50, 1.7 → 1.70, 2 → 2.00, .5 → 0.50
+ * (agreed 2026-12-12). The value never changes, only how it is written. Anything not a clean amount (empty, a lone
+ * dot, 3 decimals, letters) is returned as typed, so the box stays red and the problem is still shown.
+ */
+export function tidyHepoxyText(text: string): string {
+  const t = text.trim();
+  if (!/^(\d+\.?\d{0,2}|\.\d{1,2})$/.test(t)) return text;
+  const n = Number(t);
+  return Number.isFinite(n) ? n.toFixed(2) : text;
+}
+
 /** Largest amount accepted on one line (the cloud refuses anything bigger) */
 export const MAX_LINE_QUANTITY = 100000;
 

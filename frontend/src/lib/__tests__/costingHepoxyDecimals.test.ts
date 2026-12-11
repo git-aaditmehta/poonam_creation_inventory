@@ -117,3 +117,21 @@ describe('Hepoxy decimals (agreed 2026-12-11)', () => {
     expect(formatQuantity(3, 'kundan_stone')).toBe('3');
   });
 });
+
+describe('Hepoxy amounts tidy to 2 decimals (agreed 2026-12-12)', () => {
+  it('pads to 2 decimals without changing the value', async () => {
+    const { tidyHepoxyText } = await import('../costingEngine');
+    const cases: [string, string][] = [
+      ['1.5', '1.50'], ['1.7', '1.70'], ['2', '2.00'], ['0.5', '0.50'], ['.5', '0.50'], ['1.', '1.00'],
+      ['0.45', '0.45'], ['1.50', '1.50'], [' 3.1 ', '3.10'], ['100000', '100000.00'],
+    ];
+    for (const [input, want] of cases) {
+      expect(tidyHepoxyText(input), input).toBe(want);
+      expect(Number(tidyHepoxyText(input)), input).toBe(Number(input));
+    }
+  });
+  it('leaves wrong text as typed so the box stays red', async () => {
+    const { tidyHepoxyText } = await import('../costingEngine');
+    for (const bad of ['', '.', '1.255', 'abc', '1.2.3', '-1']) expect(tidyHepoxyText(bad), bad).toBe(bad);
+  });
+});

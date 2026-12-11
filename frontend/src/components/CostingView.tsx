@@ -38,6 +38,7 @@ import {
   allowsDecimalQuantity,
   formatQuantity,
   lineCost,
+  tidyHepoxyText,
   type CostingMaterialEntry,
 } from '../lib/costingEngine';
 import { CostingMaterialsView } from './CostingMaterialsView';
@@ -1492,8 +1493,20 @@ export const CostingView: React.FC<CostingViewProps> = ({
                             <span style={{ fontSize: 12, color: 'var(--text-secondary)', fontWeight: 500 }}>Qty:</span>
                             <NumberInput
                               decimals={allowsDecimalQuantity(mat.categoryId) ? 2 : 0}
-                              value={mat.quantity !== undefined ? String(mat.quantity) : '1'}
+                              value={
+                                mat.quantity === undefined || mat.quantity === null
+                                  ? '1'
+                                  : typeof mat.quantity === 'number' && allowsDecimalQuantity(mat.categoryId)
+                                    ? mat.quantity.toFixed(2) // a saved hepoxy amount opens as 0.50
+                                    : String(mat.quantity)
+                              }
                               onTextChange={(t) => handleUpdateCellMaterialQty(idx, t)}
+                              onBlur={(e) => {
+                                // Hepoxy: 1.5 → 1.50 when the box is left
+                                if (!allowsDecimalQuantity(mat.categoryId)) return;
+                                const tidy = tidyHepoxyText(e.currentTarget.value);
+                                if (tidy !== e.currentTarget.value) handleUpdateCellMaterialQty(idx, tidy);
+                              }}
                               style={{ width: 64, height: 30, fontSize: 12, textAlign: 'center' }}
                               className="input mono"
                               aria-label={`Quantity of ${mat.materialName}`}
@@ -1567,6 +1580,10 @@ export const CostingView: React.FC<CostingViewProps> = ({
                     placeholder={allowsDecimalQuantity(editingCell.categoryId) ? 'e.g. 0.50' : 'Qty (1)'}
                     value={materialQtyInput}
                     onTextChange={setMaterialQtyInput}
+                    onBlur={(e) => {
+                      // Hepoxy: 1.5 → 1.50 when the box is left
+                      if (allowsDecimalQuantity(editingCell.categoryId)) setMaterialQtyInput(tidyHepoxyText(e.currentTarget.value));
+                    }}
                     style={{ width: 80, height: 36, fontSize: 13, textAlign: 'center' }}
                     className="input mono"
                     title={allowsDecimalQuantity(editingCell.categoryId)
